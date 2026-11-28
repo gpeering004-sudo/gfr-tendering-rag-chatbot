@@ -62,12 +62,15 @@ GFR POLICY EXCERPTS:
 
 def get_secret(key_name: str) -> str:
     """Read a secret from Streamlit secrets first, then fall back to environment variables."""
+    value = ""
     try:
         if key_name in st.secrets:
-            return str(st.secrets[key_name]).strip()
+            value = str(st.secrets[key_name])
     except Exception:
-        pass
-    return os.getenv(key_name, "").strip()
+        value = ""
+    if not value:
+        value = os.getenv(key_name, "")
+    return value.strip().strip('"').strip("'")
 
 
 @st.cache_resource(show_spinner="Indexing 3-page GFR policy into FAISS...")
@@ -274,7 +277,16 @@ def main() -> None:
             )
             st.stop()
 
-        vector_store, chunk_count = build_vector_store(openai_key)
+        try:
+            vector_store, chunk_count = build_vector_store(openai_key)
+        except Exception as exc:
+            st.error(
+                "Could not build the FAISS index with OpenAI `text-embedding-3-small`. "
+                "Please verify that `OPENAI_API_KEY` in Streamlit Cloud **Settings → Secrets** "
+                f"(or the sidebar override) is valid and active.\n\nDetails: `{type(exc).__name__}`",
+                title="OpenAI authentication / embedding error",
+            )
+            st.stop()
         llm = get_llm(deepseek_key)
         st.caption(f":material/database: FAISS index ready — 3 pages indexed into {chunk_count} chunks.")
 
