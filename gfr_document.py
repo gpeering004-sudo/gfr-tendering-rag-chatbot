@@ -120,3 +120,9 @@ def get_gfr_documents() -> list[Document]:
         )
         for page in GFR_PAGES
     ]
+
+
+if __name__ == "__main__":
+    from streamlit_app import main
+
+    main()
